@@ -32,7 +32,6 @@ const User = db.define('User', {
     role: {
         type: DataTypes.STRING,
         allowNull: false,
-        defaultValue: 'employee',
         validate: {
             isIn: [['employee', 'manager', 'admin']]
         }

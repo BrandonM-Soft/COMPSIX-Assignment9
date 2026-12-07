@@ -1,26 +1,13 @@
 const jwt = require('jsonwebtoken');
 const express = require('express');
-const session = require('express-session');
 const bcrypt = require('bcryptjs');
 const { db, User, Project, Task } = require('./database/setup');
-const { DataTypes } = require('sequelize');
 require('dotenv').config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
-
-// Session middleware (TODO: Replace with JWT)
-app.use(session({
-    secret: process.env.SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false,
-    cookie: { 
-        secure: false,
-        maxAge: 24 * 60 * 60 * 1000 // 24 hours
-    }
-}));
 
 function requireAuth(req, res, next) {
     // Extract token from Authorization header
@@ -110,14 +97,14 @@ app.post('/api/register', async (req, res) => {
         const { name, email, password, role } = req.body;
         
         // Check if all fields are included as non-null string
-        if (name =! DataTypes.STRING) {
-            return res.status(401).json({ error: 'Please include a valid name' });
-        } else if (email =! DataTypes.STRING) {
-            return res.status(401).json({ error: 'Please include a valid email address' });
-        } else if (role =! DataTypes.STRING || !['employee', 'manager', 'admin'].includes(role)) {
-            return res.status(401).json({ error: 'Please include a valid role' });
-        } else if (!password || password.trim() == "") {
-            return res.status(401).json({ error: 'Password can not be blank' });
+        if (typeof name !== 'string' || name.trim() === '') {
+            return res.status(400).json({ error: 'Please include a valid name' });
+        } else if (typeof email !== 'string' || email.trim() === '') {
+            return res.status(400).json({ error: 'Please include a valid email address' });
+        } else if (typeof role !== 'string' || !['employee', 'manager', 'admin'].includes(role)) {
+            return res.status(400).json({ error: 'Please include a valid role' });
+        } else if (typeof password !== 'string' || password.trim() === '') {
+            return res.status(400).json({ error: 'Password can not be blank' });
         }
 
         // Check if user exists
@@ -158,11 +145,11 @@ app.post('/api/login', async (req, res) => {
         const { email, password } = req.body;
         
         // Check if email is a non-null string
-        if (email =! DataTypes.STRING) {
+        if (typeof email !== 'string' || email.trim() === '') {
             return res.status(401).json({ error: 'Please include a valid email address' });
         }
         // Check if the password is not null or empty
-        if (!password || password.trim() == "") {
+        if (typeof password !== 'string' || password.trim() === '') {
             return res.status(401).json({ error: 'Password can not be blank' });
         }
 
@@ -197,7 +184,7 @@ app.post('/api/login', async (req, res) => {
                 email: user.email, 
                 role: user.role
             }
-        })
+        });
 
     } catch (error) {
         console.error('Error logging in user:', error);
@@ -205,14 +192,9 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
-// POST /api/logout - User logout
+// POST /api/logout - User logout (does nothing, since the session middleware is removed.)
 app.post('/api/logout', (req, res) => {
-    req.session.destroy((err) => {
-        if (err) {
-            return res.status(500).json({ error: 'Failed to logout' });
-        }
-        res.json({ message: 'Logout successful' });
-    });
+    res.json({ message: 'Logout successful' });
 });
 
 // USER ROUTES
